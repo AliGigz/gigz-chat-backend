@@ -3,6 +3,7 @@ from django.db import transaction
 from rest_framework.exceptions import ValidationError
 from ..models.chat import Chat
 from ..models.member import ChatMember, ChatAdmin
+from ..utils.cache import invalidate_public_chats, invalidate_user_chats
 from ..utils.notification import notify_users
 
 
@@ -31,6 +32,10 @@ class ChatService:
             'event': 'chat_deleted',
             'chat_id': chat.pk,
         }))
+        transaction.on_commit(lambda: invalidate_user_chats(user.id))
+        for member_id in member_ids:
+            transaction.on_commit(lambda mid=member_id: invalidate_user_chats(mid))
+        transaction.on_commit(lambda: invalidate_public_chats())
 
         logger.info('chat with id of %s was deleted', chat.id)
 
@@ -50,6 +55,9 @@ class ChatService:
             'chat_id': chat.id,
             'chat_type': chat.type,
         }))
+
+        transaction.on_commit(lambda: invalidate_user_chats(user.id))
+        transaction.on_commit(lambda: invalidate_public_chats())
 
         logger.info('chat with id of %s is created', chat.id)
 

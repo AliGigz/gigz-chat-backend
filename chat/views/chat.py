@@ -1,5 +1,7 @@
 from django.shortcuts import get_object_or_404
 from django.db import transaction
+from django.utils.decorators import method_decorator
+from django.views.decorators.cache import cache_page
 from rest_framework.exceptions import PermissionDenied
 from rest_framework import status
 from rest_framework.decorators import action
@@ -27,6 +29,7 @@ class ChatViewSet(ModelViewSet):
     def get_queryset(self):
         return ChatSelector.get_user_chats(self.request.user)
 
+    @method_decorator(cache_page(60 * 5))
     def get_public(self, request, *args, **kwargs):
         chats = ChatSelector.get_public_chats()
         page = self.paginate_queryset(chats)

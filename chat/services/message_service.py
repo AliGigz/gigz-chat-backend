@@ -33,7 +33,14 @@ class MessageService:
         if not (text and text.strip()) and not images and not videos:
             raise ValidationError('Message must contain text or media.')
 
-        message = Message.objects.create(chat=chat, sender=user, scheduled_at=scheduled_at, sent=not scheduled_at, reply_to=data.get('reply_to'))
+        reply_to = data.get('reply_to')
+        if reply_to:
+            if reply_to.chat_id != chat.id:
+                raise ValidationError('Reply message must belong to the same chat.')
+            if reply_to.is_deleted or not reply_to.sent:
+                raise ValidationError('Cannot reply to this message.')
+
+        message = Message.objects.create(chat=chat, sender=user, scheduled_at=scheduled_at, sent=not scheduled_at, reply_to=reply_to)
 
         if text and text.strip():
             TextContent.objects.create(message=message, text=text.strip())

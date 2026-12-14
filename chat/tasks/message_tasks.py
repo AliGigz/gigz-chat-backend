@@ -5,18 +5,18 @@ from django.db import transaction
 from django.utils import timezone
 from ..models.message import Message
 from ..serializers.message import MessageSerializer
-from ..search.indexer import index_message, delete_message_from_index
+from ..search import indexer
 
 
 @shared_task
 def add_message_to_index(message_id):
-    transaction.on_commit(lambda: index_message(
+    transaction.on_commit(lambda: indexer.index_message(
         Message.objects.select_related('chat', 'sender').prefetch_related('text_contents').get(pk=message_id)
     ))
 
 @shared_task
 def delete_message_from_index(message_id):
-    transaction.on_commit(lambda: delete_message_from_index(message_id))
+    transaction.on_commit(lambda: indexer.delete_message_from_index(message_id))
 
 @shared_task
 def send_scheduled_message(message_id):

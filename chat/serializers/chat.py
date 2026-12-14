@@ -1,8 +1,8 @@
 from rest_framework.serializers import ModelSerializer, SerializerMethodField
-from rest_framework.exceptions import ValidationError
 from users.serializers import CustomUserSerializer
 from ..models.chat import Chat, ChatProfileImage
 from ..models.member import ChatMember
+from ..selectors.member_selector import MemberSelector
 from ..permissions.chat import can_post_in_chat, can_manage_chat
 
 
@@ -104,10 +104,16 @@ class ChatSerializer(ModelSerializer):
     def get_can_post(self, obj):
         request = self.context.get('request')
         user = getattr(request, 'user', None)
-        if not user or not getattr(user, 'is_authenticated', False):
+
+        if not user or not user.is_authenticated:
             return False
+
+        if not MemberSelector.is_active_member(obj.id, user):
+            return False
+
         if obj.type != Chat.ChatType.CHANNEL:
             return True
+
         return can_post_in_chat(obj, user)
 
     def get_is_admin(self, obj):

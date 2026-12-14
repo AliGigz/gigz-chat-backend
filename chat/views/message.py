@@ -28,10 +28,24 @@ class MessageViewSet(ModelViewSet):
 
         # List: /chats/<chat_id>/messages/
         if chat_id is not None:
-            return MessageSelector.get_chat_messages(chat_id=chat_id, user=user)
+            queryset = MessageSelector.get_chat_messages(chat_id=chat_id, user=user)
+        else:
+            # Update / delete: /messages/<pk>/... (no chat_id in URL)
+            queryset = MessageSelector.get_user_accessible_messages(user)
 
-        # Update / delete: /messages/<pk>/... (no chat_id in URL)
-        return MessageSelector.get_user_accessible_messages(user)
+        # Defensive: ensure we always return a QuerySet, not a list.
+        # CursorPagination calls .order_by() which lists don't have.
+        if not hasattr(queryset, 'order_by'):
+            import logging
+            logger = logging.getLogger(__name__)
+            logger.error(
+                'MessageViewSet.get_queryset returned %s instead of QuerySet. '
+                'chat_id=%s user=%s',
+                type(queryset).__name__, chat_id, user.pk if user else None,
+            )
+            return Message.objects.none()
+
+        return queryset
 
     def create(self, request):
         serializer = self.get_serializer(data=request.data)

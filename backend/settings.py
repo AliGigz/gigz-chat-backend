@@ -155,6 +155,17 @@ CHANNEL_LAYERS = {
     },
 }
 
+CACHES = {
+    "default": {
+        "BACKEND": "django_redis.cache.RedisCache",
+        "LOCATION": f"{REDIS_URL}/3",
+        "OPTIONS": {
+            "CLIENT_CLASS": "django_redis.client.DefaultClient",
+        },
+        "KEY_PREFIX": os.getenv("CACHE_KEY_PREFIX", "gigz_chat"),
+    }
+}
+
 CELERY_BROKER_URL = os.getenv(
     "CELERY_BROKER_URL",
     f"{REDIS_URL}/0",

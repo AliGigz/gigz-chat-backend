@@ -1,6 +1,7 @@
 from logging import getLogger
 from django.db import transaction
 from rest_framework.exceptions import ValidationError
+from ..utils.cache import invalidate_public_chats, invalidate_user_chats
 from ..utils.notification import notify_users
 from ..models.chat import Chat
 from ..models.member import ChatMember
@@ -33,6 +34,10 @@ class PrivateChatService:
             'chat_type': Chat.ChatType.PRIVATE,
         }
         transaction.on_commit(lambda: notify_users(user_ids, payload))
+
+        transaction.on_commit(lambda: invalidate_user_chats(user.pk))
+        transaction.on_commit(lambda: invalidate_user_chats(other_user.pk))
+        transaction.on_commit(lambda: invalidate_public_chats())
 
         logger.info('A private chat between users with ids of %s was created', user_ids)
 
