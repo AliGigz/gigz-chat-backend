@@ -27,10 +27,9 @@ class MessageService:
             raise ValidationError('Scheduled time must be in the future.')
 
         text = data.get('text')
-        images = data.get('images') or []
-        videos = data.get('videos') or []
+        files = data.get('files') or []
 
-        if not (text and text.strip()) and not images and not videos:
+        if not (text and text.strip()) and not files:
             raise ValidationError('Message must contain text or media.')
 
         reply_to = data.get('reply_to')
@@ -45,8 +44,7 @@ class MessageService:
         if text and text.strip():
             TextContent.objects.create(message=message, text=text.strip())
 
-        media_objects = [MediaContent(message=message, image=image) for image in images]
-        media_objects += [MediaContent(message=message, video=video) for video in videos]
+        media_objects = [MediaContent(message=message, file=file) for file in files]
 
         if media_objects:
             MediaContent.objects.bulk_create(media_objects)

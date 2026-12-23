@@ -2,7 +2,7 @@ from rest_framework import serializers
 from rest_framework.serializers import ModelSerializer, PrimaryKeyRelatedField, CharField
 from ..models.chat import Chat
 from ..models.message import TextContent, MediaContent, Message
-from ..validators.message import validate_video
+from ..validators.message import validate_files
 
 
 class TextContentSerializer(ModelSerializer):
@@ -14,7 +14,7 @@ class TextContentSerializer(ModelSerializer):
 class MediaContentSerializer(ModelSerializer):
     class Meta:
         model = MediaContent
-        fields = ['id', 'image', 'video', 'date_created']
+        fields = ['id', 'file', 'date_created']
 
 
 class ReplyToMessageSerializer(ModelSerializer):
@@ -29,14 +29,8 @@ class MessageSerializer(ModelSerializer):
     sender_id = PrimaryKeyRelatedField(source='sender', read_only=True)
     sender_username = CharField(source='sender.username', read_only=True)
     text = CharField(required=False, allow_blank=True, default='')
-    images = serializers.ListField(
-        child=serializers.ImageField(),
-        required=False,
-        allow_empty=True,
-        write_only=True,
-    )
-    videos = serializers.ListField(
-        child=serializers.FileField(validators=[validate_video]),
+    files = serializers.ListField(
+        child=serializers.FileField(validators=[validate_files]),
         required=False,
         allow_empty=True,
         write_only=True,
@@ -49,7 +43,7 @@ class MessageSerializer(ModelSerializer):
         model = Message
         fields = [
             'id', 'chat_id', 'sender_id', 'sender_username', 'text',
-            'media_contents', 'images', 'videos', 'scheduled_at',
+            'media_contents', 'files', 'scheduled_at',
             'date_created', 'is_seen', 'is_edited', 'reply_to', 'reply_to_id',
         ]
         read_only_fields = [

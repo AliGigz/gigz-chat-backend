@@ -37,8 +37,7 @@ class TextContent(SoftDeleteModel):
 
 class MediaContent(SoftDeleteModel):
     message = models.ForeignKey(Message, on_delete=models.CASCADE, related_name='media_contents')
-    image = models.ImageField(upload_to=generate_message_files_path, null=True, blank=True)
-    video = models.FileField(upload_to=generate_message_files_path, null=True, blank=True)
+    file = models.FileField(upload_to=generate_message_files_path)
     date_created = models.DateTimeField(auto_now_add=True)
 
     class Meta:
